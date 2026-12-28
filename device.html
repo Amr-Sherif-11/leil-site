@@ -1,0 +1,161 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ليل — قراءة الجهاز</title>
+<style>
+  :root { --ink:#12203a; --muted:#5b6b85; --line:#d8e0ec; --bg:#f6f8fc; --card:#fff; --accent:#1f6feb; --ok:#0f7b46; --warn:#9a5b00; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px 14px 40px; background:var(--bg); color:var(--ink);
+         font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,system-ui,sans-serif; line-height:1.6; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  h2 { font-size:15px; margin:0 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:6px 2px; border-bottom:1px solid #eef2f8; vertical-align:top; }
+  td.k { color:var(--muted); width:42%; }
+  td.v { font-weight:600; word-break:break-word; }
+  .miss { color:var(--warn); font-weight:600; }
+  button, a.btn { display:block; width:100%; text-align:center; text-decoration:none; border:0; border-radius:10px;
+          padding:13px; font-size:15px; font-weight:700; font-family:inherit; color:#fff; background:var(--accent);
+          margin-bottom:8px; cursor:pointer; }
+  a.wa { background:#128c4a; }
+  button.ghost { background:#eef2f8; color:var(--ink); }
+  textarea { width:100%; min-height:150px; font-family:ui-monospace,monospace; font-size:11px; direction:ltr;
+             text-align:left; border:1px solid var(--line); border-radius:8px; padding:8px; background:#fbfcfe; }
+  code { background:#eef2f8; padding:1px 5px; border-radius:4px; font-size:12px; direction:ltr; display:inline-block; }
+  pre { background:#0f1b2d; color:#e6edf7; padding:10px; border-radius:8px; font-size:11px; overflow-x:auto;
+        direction:ltr; text-align:left; }
+  .step { font-size:13px; margin:0 0 10px; }
+  .step b { color:var(--accent); }
+  .foot { color:var(--muted); font-size:11px; text-align:center; margin-top:14px; }
+</style>
+</head>
+<body>
+
+<h1>ليل — قراءة الجهاز</h1>
+<p class="sub">الصفحة دي بتقرأ مواصفات الموبايل من المتصفح. مفيش أي حاجة بتترفع ولا بتتبعت لوحدها — كل حاجة على شاشتك.</p>
+
+<div class="card">
+  <h2>خطوتين</h2>
+  <p class="step"><b>١.</b> تحت في الآخر: دوس <b>«ابعت النتيجة»</b> وابعتها في واتساب على محادثة ليل.</p>
+  <p class="step"><b>٢.</b> لو أي خانة مكتوب عليها «غير متاح» — سيبها، مش مشكلة.</p>
+</div>
+
+<div class="card">
+  <h2>اللي اتقرأ</h2>
+  <table id="tbl"><tbody id="rows"><tr><td class="k">جاري القراءة…</td><td class="v"></td></tr></tbody></table>
+</div>
+
+<div class="card">
+  <h2>ابعت</h2>
+  <a class="btn wa" id="wa" href="#">ابعت النتيجة على واتساب</a>
+  <button class="ghost" id="copy">انسخ النتيجة</button>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<div class="card">
+  <h2>لو عايز أرقام دقيقة (اختياري)</h2>
+  <p class="step">الصفحة دي بتقرأ التقريبي. الأرقام المضبوطة (الرام الفعلي · المتاح · المعالج بالاسم · Vulkan · NNAPI) بتيجي من ترمكس بأمر واحد. لو ترمكس متسطب، الصق ده مرة واحدة:</p>
+  <pre id="termux">for k in ro.product.model ro.product.brand ro.board.platform ro.hardware ro.soc.manufacturer ro.soc.model ro.build.version.release ro.build.version.sdk; do echo "$k=$(getprop $k)"; done; grep -E 'MemTotal|MemAvailable|SwapTotal' /proc/meminfo; echo "cores=$(nproc)"; df -h /data | tail -1; ls /system/lib64/ | grep -i -E 'vulkan|neuralnetworks' | head; getprop | grep -i -E 'nnapi|vulkan' | head</pre>
+</div>
+
+<p class="foot">ليل · قراءة جهاز محلية · مفيش كود بيتبعت لمكان</p>
+
+<script>
+(function () {
+  var rows = document.getElementById('rows');
+  rows.innerHTML = '';
+  var data = {};
+  var missing = [];
+
+  function add(key, label, val, exact) {
+    var tr = document.createElement('tr');
+    var td1 = document.createElement('td'); td1.className = 'k'; td1.textContent = label;
+    var td2 = document.createElement('td'); td2.className = 'v';
+    if (val === null || val === undefined || val === '' || val === false) {
+      td2.textContent = 'غير متاح';
+      td2.className = 'v miss';
+      missing.push(label);
+      data[key] = null;
+    } else {
+      td2.textContent = String(val);
+      if (/^[\x00-\x7F]*$/.test(String(val))) { td2.setAttribute('dir','ltr'); td2.style.textAlign='right'; }
+      data[key] = val;
+    }
+    tr.appendChild(td1); tr.appendChild(td2); rows.appendChild(tr);
+  }
+
+  var ua = navigator.userAgent || '';
+  var model = '';
+  var m = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build|\))/);
+  if (m) model = m[1].replace(/;\s*wv$/, '').trim();
+  var andv = (ua.match(/Android\s+([\d.]+)/) || [])[1] || '';
+
+  add('device_model', 'الموديل (من المتصفح)', model || null);
+  add('android_version', 'نسخة أندرويد', andv || null);
+  add('cores', 'عدد الأنوية', navigator.hardwareConcurrency || null);
+  var dm = navigator.deviceMemory;
+  add('ram_approx_gb', 'الرام (تقريبي، المتصفح بيقرّب)', dm ? dm + ' جيجا' : null);
+  add('platform', 'المنصة', navigator.platform || null);
+  add('screen', 'الشاشة', (screen.width && screen.height) ? (screen.width + 'x' + screen.height + ' @' + (window.devicePixelRatio || 1) + 'x') : null);
+  add('lang', 'اللغة', navigator.language || null);
+  try { add('timezone', 'التوقيت', Intl.DateTimeFormat().resolvedOptions().timeZone || null); } catch (e) { add('timezone', 'التوقيت', null); }
+  add('webgpu', 'WebGPU', (navigator.gpu ? 'متاح' : 'غير متاح'));
+
+  // GPU
+  try {
+    var c = document.createElement('canvas');
+    var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (gl) {
+      var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      var rend = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      var vend = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+      add('gpu', 'كرت الرسوميات (المعالج منه)', rend || null);
+      add('gpu_vendor', 'مصنّع الرسوميات', vend || null);
+      add('webgl2', 'WebGL2', !!c.getContext('webgl2'));
+      add('max_texture', 'أقصى حجم نسيج', gl.getParameter(gl.MAX_TEXTURE_SIZE) || null);
+    } else {
+      add('gpu', 'كرت الرسوميات (المعالج منه)', null);
+    }
+  } catch (e) { add('gpu', 'كرت الرسوميات (المعالج منه)', null); }
+
+  // Storage
+  if (navigator.storage && navigator.storage.estimate) {
+    navigator.storage.estimate().then(function (est) {
+      if (est && est.quota) {
+        var gb = (est.quota / 1073741824);
+        add('storage_quota_gb', 'مساحة التخزين المتاحة (تقريبي)', gb.toFixed(1) + ' جيجا');
+        refresh();
+      }
+    }).catch(function () {});
+  } else {
+    add('storage_quota_gb', 'مساحة التخزين المتاحة (تقريبي)', null);
+  }
+
+  function build() {
+    data.ua = ua;
+    data.missing = missing.slice();
+    data.read_at = new Date().toISOString();
+    return JSON.stringify(data, null, 1);
+  }
+
+  function refresh() {
+    var txt = build();
+    document.getElementById('out').value = txt;
+    document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+  }
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var ta = document.getElementById('out');
+    ta.focus(); ta.select();
+    try { document.execCommand('copy'); this.textContent = 'اتنسخت ✓'; } catch (e) { this.textContent = 'حددها وانسخها بإيدك'; }
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
